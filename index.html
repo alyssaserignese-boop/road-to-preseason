@@ -105,8 +105,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <p class="mute" id="trainSub"></p>
 <p id="sessGoal" style="margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--bg);border-left:4px solid var(--bib)"></p>
 <div class="dayPick" id="dayPick"></div>
+<div id="warm"></div>
 <div id="exList"></div>
-<p class="mute" id="warm"></p>
+<p class="mute" id="tip"></p>
 <button class="primary" id="finish" style="width:100%;margin-top:8px">Mark session done</button>
 </div>
 </section>
@@ -168,9 +169,9 @@ const goals=[['Consistent','Show up for both sessions. That is the whole goal th
 const G=goals[wk-1];
 const plan=w=>{const i=w-1;return{
  1:[['Squat',main[i],1,sq[i]],['Bench press',acc[i],1],['Row',acc[i],1],['Side plank',plank[i]],['Fast feet and sprints',sprint[i]]],
- 2:[['Romanian deadlift',main[i],1],['Overhead press',acc[i],1],['Chin-up or lat pulldown',acc[i],1],['Reverse lunge',lunge[i],1],['Core',core[i]],['Jumps',jump[i]],['Cardio (optional)',cardio[i]]],
- 3:[['Push-ups or dumbbell bench','3 x 10',1],['Single-arm row','3 x 10 each side',1],['Half-kneeling press','3 x 8 each side',1],['Lat pulldown','3 x 10',1],['Curls and triceps','2 x 12',1],['Side plank, dead bug, Pallof press','2 sets each'],['Easy cardio','Bike, rower or easy run, 20 to 30 min']]}};
-const warm={1:'Warm-up: hip airplanes, clamshells, Copenhagen plank.',2:'Warm-up: hip airplanes, clamshells, single-leg glute bridges.',3:'Warm-up: hip airplanes, clamshells, Copenhagen plank. Optional: skip it if you are tired.'};
+ 2:[['Romanian deadlift',main[i],1],['Overhead press',acc[i],1],['Chin-up or lat pulldown',acc[i],1],['Reverse lunge',lunge[i],1],['Core',core[i]],['Jumps',jump[i]],['Cardio',cardio[i]]],
+ 3:[['Push-ups or dumbbell bench','3 x 10',1],['Single-arm row','3 x 10 each side',1],['Half-kneeling press','3 x 8 each side',1],['Lat pulldown','3 x 10',1],['Curls and triceps','2 x 12',1],['Side plank, dead bug, Pallof press','2 sets each'],['Easy cardio','Bike or rower, 20 to 30 min']]}};
+const warm={1:'Hip airplanes, clamshells, Copenhagen plank',2:'Hip airplanes, clamshells, single-leg glute bridges',3:'Hip airplanes, clamshells, Copenhagen plank'};
 const quotes=['Two sessions a week. That is the whole job.','Easy weeks are part of the plan, not a step backwards.','A warm-up and a walk on a flat day still counts.','Holding steady on a low-iron week is still progress.','Strong hips, strong core, happy back.','You do not have to feel like it. You just have to start the warm-up.','Every session is one more brick in March.','Rest is training too. Your body builds on the days off.'];
 const doneCount=()=>Object.keys(S.done).filter(k=>!k.endsWith('-3')).length;
 
@@ -214,17 +215,21 @@ function sets(target){const m=String(target).match(/^(\d+)\s*x/);return m?+m[1]:
 function renderTrain(){
  const p=plan(wk)[day],L=S.log[sk()]=S.log[sk()]||{};
  document.getElementById('trainTitle').textContent=`Week ${wk}, Day ${day}${day===3?' (optional)':''}`;
- document.getElementById('trainSub').textContent=started?(easyWk?'Easy week: lighter, fewer sets.':'Main lift, then push and pull, then power.'):'Preview. Week 1 starts on Monday.';
+ document.getElementById('trainSub').textContent=started?(easyWk?'Easy week: lighter, fewer sets.':(day===3?'Easy cardio first, then weights if you feel good.':day===2?'Warm up, lift, jump, then cardio.':'Warm up, lift, then fast feet and sprints.')):'Preview. Week 1 starts on Monday.';
  const sg={1:`Goal: ${G[1]}`,2:`Goal: ${G[1]}`,3:'Goal: move well and enjoy it. No numbers to chase today.'};
  document.getElementById('sessGoal').textContent=day===3?sg[3]:sg[1];
  document.getElementById('dayPick').innerHTML=[1,2,3].map(d=>`<button data-d="${d}" aria-pressed="${d===day}">Day ${d}${S.done[`${wk}-${d}`]?' ✓':''}</button>`).join('');
- document.getElementById('exList').innerHTML=p.map(([n,t,w,kg],i)=>{const r=L[i]||{};const prev=lastKg(n);return`<div class="ex"><div class="exh"><strong>${esc(n)}</strong><span class="mute">${esc(t)}</span></div><div class="sets">${Array.from({length:sets(t)},(_,s)=>`<input type="checkbox" aria-label="Set ${s+1}" data-i="${i}" data-s="${s}" ${r['s'+s]?'checked':''}>`).join('')}${w?`<input class="kg" inputmode="decimal" placeholder="${kg?kg+' kg':'kg'}" aria-label="${esc(n)} weight in kg" data-i="${i}" value="${esc(r.kg)}">`:''}${w&&prev?`<span class="mute">last time ${esc(prev)} kg</span>`:''}</div></div>`}).join('');
- document.getElementById('warm').textContent=warm[day];
+ const order=day===3?[6,0,1,2,3,4,5]:p.map((_,i)=>i);
+ document.getElementById('exList').innerHTML=order.map(i=>{const[n,t,w,kg]=p[i];const r=L[i]||{};const prev=lastKg(n);return`<div class="ex"><div class="exh"><strong>${esc(n)}</strong><span class="mute">${esc(t)}</span></div><div class="sets">${Array.from({length:sets(t)},(_,s)=>`<input type="checkbox" aria-label="Set ${s+1}" data-i="${i}" data-s="${s}" ${r['s'+s]?'checked':''}>`).join('')}${w?`<input class="kg" inputmode="decimal" placeholder="${kg?kg+' kg':'kg'}" aria-label="${esc(n)} weight in kg" data-i="${i}" value="${esc(r.kg)}">`:''}${w&&prev?`<span class="mute">last time ${esc(prev)} kg</span>`:''}</div></div>`}).join('');
+ const W=L.warm||{};
+ document.getElementById('warm').innerHTML=`<div class="ex" style="border-top:0"><div class="exh"><strong>Warm-up: wake your legs up</strong><span class="mute">about 10 min</span></div>${['Bike 5 min, easy building to moderate','Leg swings 10 each way, then march on the spot 30s',warm[day]].map((t,k)=>`<label class="sets" style="flex-wrap:nowrap"><input type="checkbox" style="flex:none" data-w="${k}" ${W[k]?'checked':''}><span>${t}</span></label>`).join('')}</div>`;
+ document.getElementById('tip').textContent=day===1?'Keep the sprints smooth, and walk back between each one.':day===2?'Sore back or heavy period day? Use the bike for your cardio. If today\'s check-in says go easy, skip it.':'Cardio comes first today. Only do the weights if you have energy left.';
  const f=document.getElementById('finish');f.className=S.done[sk()]?'done':'primary';f.textContent=S.done[sk()]?'Session done. Nice work.':'Mark session done';
 }
 function lastKg(n){for(let w=wk;w>=1;w--)for(const d of[1,2,3]){if(w===wk&&d===day)continue;const p=plan(w)[d],L=S.log[`${w}-${d}`];if(!L)continue;const i=p.findIndex(x=>x[0]===n);if(i>=0&&L[i]&&L[i].kg)return L[i].kg}return''}
 document.getElementById('dayPick').addEventListener('click',e=>{const b=e.target.closest('button');if(b){day=+b.dataset.d;renderTrain()}});
 document.getElementById('exList').addEventListener('change',e=>{const t=e.target,L=S.log[sk()],i=t.dataset.i;L[i]=L[i]||{};if(t.type==='checkbox')L[i]['s'+t.dataset.s]=t.checked;else L[i].kg=t.value.trim();save()});
+document.getElementById('warm').addEventListener('change',e=>{const k=e.target.dataset.w;if(k===undefined)return;const L=S.log[sk()];L.warm=L.warm||{};L.warm[k]=e.target.checked;save()});
 document.getElementById('finish').addEventListener('click',()=>{if(S.done[sk()])delete S.done[sk()];else S.done[sk()]=tkey;save();renderTrain();hero();renderMe()});
 
 function renderMe(){
